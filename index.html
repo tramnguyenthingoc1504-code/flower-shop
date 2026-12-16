@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>꽃담</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fbf5f8;color:#3a1830;font:16px/1.6 "Apple SD Gothic Neo",system-ui,sans-serif}
+header{text-align:center;color:#fff;padding:40px 16px;background:linear-gradient(135deg,#c2286e,#7b2d8e);border-radius:0 0 40px 40px}
+h1{margin:0;font-size:2.2rem}
+main{max-width:720px;margin:auto;padding:16px 16px 48px}
+#shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+article,section{background:#fff;border:1px solid #f0dbe6;border-radius:22px;padding:14px}
+article{text-align:center}
+.pic{font-size:3.6rem}
+section{margin-top:24px}
+button{font:inherit;font-weight:600;border:0;border-radius:99px;padding:9px 16px;margin:3px;background:#c2286e;color:#fff;cursor:pointer}
+.chips button{background:#fbe3ef;color:#a81f5c;font-size:.85rem;padding:6px 12px}
+.row,.review{padding:8px 0;border-bottom:1px dashed #f0dbe6}
+.row{display:flex;justify-content:space-between}
+input,textarea,select{width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid #f0dbe6;background:#fff;color:inherit;font:inherit}
+form>button{width:100%;margin:12px 0 0}
+#msg{text-align:center;font-weight:700}
+.stars{color:#f5a400}
+</style>
+</head>
+<body>
+<header><h1>🌷 꽃담</h1><div>마음을 전하는 꽃집</div></header>
+<main>
+<section>
+<h2>🌼 추천 꽃</h2>
+<p>어떤 날인가요?</p>
+<div id="occasions" class="chips"></div>
+<div id="pick"></div>
+</section>
+
+<h2>오늘의 꽃</h2>
+<div id="shop"></div>
+
+<section>
+<h2>🛒 장바구니</h2>
+<div id="cart"></div>
+<h3 id="total"></h3>
+<form id="order">
+<input required placeholder="이름">
+<input required type="tel" placeholder="전화번호">
+<input required placeholder="배송 주소">
+<textarea id="card" placeholder="카드 메시지"></textarea>
+<div id="cardChips" class="chips"></div>
+<button>주문하기</button>
+</form>
+<p id="msg"></p>
+</section>
+
+<section>
+<h2>💬 고객 후기</h2>
+<div id="reviews"></div>
+<form id="reviewForm">
+<input id="rname" required placeholder="이름">
+<select id="rstar" aria-label="별점">
+<option value="5">★★★★★</option>
+<option value="4">★★★★</option>
+<option value="3">★★★</option>
+<option value="2">★★</option>
+<option value="1">★</option>
+</select>
+<textarea id="rtext" required placeholder="후기를 남겨 주세요"></textarea>
+<div id="reviewChips" class="chips"></div>
+<button>후기 등록</button>
+</form>
+</section>
+</main>
+<script>
+const items = [
+  ['🌹','장미 다발',35000],
+  ['🌷','튤립 다발',30000],
+  ['🌻','해바라기',25000],
+  ['🌸','벚꽃 바구니',42000],
+  ['💐','졸업 꽃다발',45000],
+  ['🪷','연꽃 화분',28000],
+  ['🌼','데이지 다발',22000],
+  ['🌺','히비스커스 화분',27000],
+  ['🤍','백합 다발',38000],
+  ['💗','카네이션 바구니',33000],
+  ['💜','라벤더 다발',26000],
+  ['💙','수국 다발',40000]
+];
+const occasions = [['졸업식',4],['고백',0],['생일',1],['응원',2],['어버이날',9],['결혼 축하',8],['집들이',7],['감사 인사',6],['위로',10],['봄나들이',3],['개업 축하',5],['기념일',11]];
+const $ = id => document.getElementById(id);
+const won = n => n.toLocaleString('ko-KR') + '원';
+const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; } };
+const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} };
+
+let cart = load('cart', {});
+let reviews = load('reviews', [
+  { name: '예시 고객 1', star: 5, text: '꽃이 싱싱하고 포장이 예뻤어요.' },
+  { name: '예시 고객 2', star: 4, text: '졸업식 선물로 좋았어요.' }
+]);
+
+$('shop').innerHTML = items.map(([pic, name, price], i) =>
+  `<article><div class="pic">${pic}</div><b>${name}</b><p>${won(price)}</p><button data-i="${i}" data-d="1">담기</button></article>`).join('');
+
+function addChip(box, label, action) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.onclick = action;
+  $(box).append(b);
+}
+occasions.forEach(([label, i]) => addChip('occasions', label, () => {
+  const [pic, name, price] = items[i];
+  $('pick').innerHTML = `<p>${label}에는 <b>${pic} ${name}</b> (${won(price)})을 추천해요.</p><button data-i="${i}" data-d="1">장바구니에 담기</button>`;
+}));
+['생일 축하해!', '졸업을 축하해!', '항상 고마워요.', '사랑해요.', '힘내, 응원할게!']
+  .forEach(t => addChip('cardChips', t, () => { $('card').value = t; }));
+['꽃이 싱싱해요.', '포장이 예뻐요.', '선물 받은 사람이 좋아했어요.', '다음에 또 주문할게요.']
+  .forEach(t => addChip('reviewChips', t, () => { $('rtext').value = t; }));
+
+function render() {
+  let total = 0;
+  $('cart').innerHTML = Object.entries(cart).map(([i, n]) => {
+    const [pic, name, price] = items[i];
+    total += price * n;
+    return `<div class="row"><span>${pic} ${name}</span><span><button data-i="${i}" data-d="-1">−</button> ${n} <button data-i="${i}" data-d="1">+</button></span></div>`;
+  }).join('') || '장바구니가 비어 있어요';
+  $('total').textContent = '합계: ' + won(total);
+  save('cart', cart);
+}
+
+function renderReviews() {
+  $('reviews').textContent = '';
+  reviews.forEach(r => {
+    const div = document.createElement('div');
+    const name = document.createElement('b');
+    const star = document.createElement('span');
+    const text = document.createElement('div');
+    div.className = 'review';
+    star.className = 'stars';
+    name.textContent = r.name + ' ';
+    star.textContent = '★'.repeat(r.star);
+    text.textContent = r.text;
+    div.append(name, star, text);
+    $('reviews').append(div);
+  });
+}
+
+document.addEventListener('click', e => {
+  const { i, d } = e.target.dataset;
+  if (i === undefined) return;
+  cart[i] = (cart[i] || 0) + Number(d);
+  if (cart[i] <= 0) delete cart[i];
+  $('msg').textContent = '';
+  render();
+});
+
+$('order').onsubmit = e => {
+  e.preventDefault();
+  if (!Object.keys(cart).length) { $('msg').textContent = '꽃을 먼저 담아 주세요'; return; }
+  cart = {};
+  render();
+  e.target.reset();
+  $('msg').textContent = '🎉 주문이 접수되었어요 (데모)';
+};
+
+$('reviewForm').onsubmit = e => {
+  e.preventDefault();
+  reviews.unshift({ name: $('rname').value, star: Number($('rstar').value), text: $('rtext').value });
+  save('reviews', reviews);
+  renderReviews();
+  e.target.reset();
+};
+
+render();
+renderReviews();
+</script>
+</body>
+</html>
